@@ -32,7 +32,7 @@ var ICON = {
   wa:'<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.2 21.8l5.2-1.4A9.7 9.7 0 1 0 12 2.2zm0 1.8a7.9 7.9 0 1 1-4 14.7l-.4-.2-3 .8.8-2.9-.2-.4A7.9 7.9 0 0 1 12 4zm-3.1 3.6c-.2 0-.5 0-.7.1-.3.1-1.1.6-1.1 1.9s.9 2.6 1 2.8c.1.2 1.8 3 4.5 4 .6.3 1.1.4 1.5.5.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.1-.3-.2-.6-.3l-1.5-.8c-.2-.1-.4-.1-.6.1l-.6.8c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.1-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.2-.5s0-.3-.1-.4l-.7-1.6c-.2-.4-.4-.4-.6-.4h-.1z"/></svg>'
 };
 
-var state = { page:"add", clients:[], filter:"All", search:"", editingId:null, pitchId:null, msgTouched:false, draft:null, preset:"connected", confirmId:null, fresh:true };
+var state = { page:"add", clients:[], filter:"All", search:"", editingId:null, pitchId:null, msgTouched:false, draft:null, confirmId:null, fresh:true };
 /* =========================================================================
    DATA LAYER — Firestore stores the client records in the cloud.
 
@@ -459,11 +459,7 @@ function detailsHTML(c){
     + '</div>'
     + '<div class="card step">'
     + '<div class="field" style="margin-bottom:0">'
-    + '<div class="msg-head"><label for="p-msg" style="margin:0">Your message</label>'
-    +   '<div class="presets">'
-    +     '<button class="chip" data-preset="connected" aria-pressed="'+(state.preset==="connected")+'">Connected</button>'
-    +     '<button class="chip" data-preset="notConnected" aria-pressed="'+(state.preset==="notConnected")+'">Not connected</button>'
-    +   '</div></div>'
+    + '<div class="msg-head"><label for="p-msg" style="margin:0">Your message</label></div>'
     + '<textarea id="p-msg" placeholder="Write what you want to send"></textarea>'
     + '<div class="message-actions">'
     +   '<button class="chip" id="clearMessage" type="button">Clear</button>'
@@ -492,17 +488,6 @@ function wireDetails(c){
       }catch(e){ toast("Couldn\u2019t update the status"); }
     });
   }
-
-  Array.prototype.forEach.call(w.querySelectorAll("[data-preset]"), function(b){
-    b.addEventListener("click", function(){
-      state.preset = b.dataset.preset;
-      state.msgTouched = false; state.draft = null;
-      msg.value = template(c);
-      Array.prototype.forEach.call(w.querySelectorAll("[data-preset]"), function(o){
-        o.setAttribute("aria-pressed", String(o.dataset.preset === state.preset));
-      });
-    });
-  });
 
   if (c.claudeLink){
     el("copyLink").addEventListener("click", function(){
@@ -533,36 +518,15 @@ function wireDetails(c){
   });
 }
 
-/* The two message presets. Edit the wording here.
-   The site link drops in on its own line so WhatsApp turns it into a tappable link. */
-var TEMPLATES = {
-  connected: function(c){
-    return "Hi, I\u2019m Naval from Madikeri. We just connected over call about your homestay. "
-      + "I build websites for businesses in coorg. I\u2019ve put together a sample website for "
-      + (c.homestay || "your homestay") + " so you can see how it looks. ignore the images for now"
-      + (c.claudeLink ? "\n\n" + c.claudeLink : "")
-      + "\n\ncall me back if interested"
-      + "\n\nDisclaimer:"
-      + "\n\n1. We don\u2019t charge an advance"
-      + "\n2. Images can be changed"
-      + "\n3. Design can be customised according to your liking";
-  },
-  notConnected: function(c){
-    return "Hi, I\u2019m Naval from Madikeri. I tried calling you but seems like you were busy. "
-      + "I build websites for businesses in coorg. I\u2019ve put together a sample website for "
-      + (c.homestay || "your homestay") + " so you can see how it looks. ignore the images for now"
-      + (c.claudeLink ? "\n\n" + c.claudeLink : "")
-      + "\n\ncall me back if interested"
-      + "\n\nDisclaimer:"
-      + "\n\n1. We don\u2019t charge an advance"
-      + "\n2. Images are just a sample and will be replaced with yours"
-      + "\n3. Design can be customised according to your liking";
-  }
-};
-
-function template(c){
-  var make = TEMPLATES[state.preset] || TEMPLATES.connected;
-  return make(c);
+/* The single default message used on the Pitch page. */
+function template(){
+  return "Hi, I'm Naval\n\n"
+    + "I am a creative experience designer. I make 3D walkthrough's from the builder's 2D floor plans. I made a sample walkthrough so that you can judge it rather than take my word for it.\n\n"
+    + "https://hornbillcreativestudios.github.io/3dwalkthrough/3dwalkthrough.html\n\n"
+    + "Here's why I think it's worth your time. You sell custom homes and buyers say no to custom homes that they can't picture. In this walkthrough they stand in the kitchen and switch the cabinets from white to charcoal, swap the flooring, walk around the house and experience the designed space. Your approach to close the deals stops being a 2D plan on a quote and becomes something they have already experienced themselves.\n\n"
+    + "It's just a link that can be embedded into your website or sent along with your 2D plans.\n\n"
+    + "Check out the attached link. Best experienced through a laptop\n\n"
+    + "Thank you\nNaval D K";
 }
 
 function fallbackCopy(v){
