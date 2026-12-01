@@ -57,8 +57,8 @@
       </div>
 
       <div class="field" id="f-num">
-        <label for="i-num">WhatsApp number <span class="hint">— 10 digits is fine, +91 gets added</span></label>
-        <input type="tel" id="i-num" autocomplete="off" placeholder="98XXXXXXXX">
+        <label>WhatsApp number <span class="hint">— for example, +1 for the US; omit any local leading 0</span></label>
+        <div class="phone-input"><input type="text" id="i-code" autocomplete="tel-country-code" inputmode="tel" value="+91" aria-label="Country calling code" placeholder="+1"><input type="tel" id="i-num" autocomplete="tel-national" placeholder="9876543210" aria-label="Local phone number"></div>
         <div class="err">Add a number you can message.</div>
       </div>
 
@@ -104,7 +104,7 @@
       <div class="field"><label for="e-name">Client name</label><input type="text" id="e-name"></div>
       <div class="field"><label for="e-stay">Homestay name</label><input type="text" id="e-stay"></div>
     </div>
-    <div class="field"><label for="e-num">WhatsApp number</label><input type="tel" id="e-num"></div>
+    <div class="field"><label>WhatsApp number <span class="hint">— for example, +1 for the US; omit any local leading 0</span></label><div class="phone-input"><input type="text" id="e-code" autocomplete="tel-country-code" inputmode="tel" aria-label="Country calling code" placeholder="+91"><input type="tel" id="e-num" autocomplete="tel-national" placeholder="9876543210" aria-label="Local phone number"></div></div>
     <div class="field"><label for="e-site">Their current website</label><input type="url" id="e-site"></div>
     <div class="field"><label for="e-claude">Site you built</label><input type="url" id="e-claude"></div>
     <div class="field"><label for="e-status">Status</label><select id="e-status"></select></div>

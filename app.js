@@ -118,7 +118,27 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("is-on"); }, 2400);
 }
 function tidyUrl(u){ u = (u||"").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; return u; }
-function waDigits(raw){ var d = String(raw||"").replace(/\D/g,""); d = d.replace(/^0+/,""); if (d.length === 10) d = "91" + d; return d; }
+function waDigits(raw){
+  var value = String(raw||"").trim(), d = value.replace(/\D/g,"");
+  if (/^00/.test(value)) d = d.slice(2);
+  else if (!/^\+/.test(value) && d.length === 10) d = "91" + d; // legacy local Indian records
+  return d;
+}
+function phoneParts(raw){
+  var match = String(raw||"").trim().match(/^(\+\d{1,4})\s+(.+)$/);
+  return match ? {code:match[1], local:match[2]} : {code:"+91", local:String(raw||"")};
+}
+function fullPhone(code, local){
+  var c = String(code||"").trim(), n = String(local||"").trim();
+  if (/^\+\d+$/.test(n)) return n;
+  var digits = c.replace(/\D/g,"");
+  return "+" + digits + " " + n;
+}
+function validPhoneInput(code, local){
+  if (/^\+\d{7,15}$/.test(String(local||"").trim())) return true;
+  var c = String(code||"").replace(/\D/g,""), n = String(local||"").replace(/\D/g,"");
+  return c.length >= 1 && c.length <= 4 && n.length >= 4 && c.length + n.length <= 15;
+}
 function prettyNum(raw){
   var d = String(raw||"").replace(/\D/g,"");
   if (d.length === 10) return d.slice(0,5) + " " + d.slice(5);
@@ -151,19 +171,21 @@ function go(page){
 function markBad(fid, bad){ el(fid).classList.toggle("bad", bad); }
 
 el("saveBtn").addEventListener("click", async function(){
-  var name = el("i-name").value.trim(), stay = el("i-stay").value.trim(), num = el("i-num").value.trim();
+  var name = el("i-name").value.trim(), stay = el("i-stay").value.trim(), num = el("i-num").value.trim(), code = el("i-code").value.trim();
   markBad("f-name", !name); markBad("f-stay", !stay); markBad("f-num", !num);
   if (!name || !stay || !num) return;
+  if (!validPhoneInput(code, num)){ toast("Enter a valid country code and phone number"); return; }
   var btn = this; btn.disabled = true;
   var builtLink = tidyUrl(el("i-claude").value);
   try{
     await createClient({
-      name:name, homestay:stay, number:num,
+      name:name, homestay:stay, number:fullPhone(code, num),
       website: tidyUrl(el("i-site").value),
       claudeLink: builtLink,
       status: builtLink ? "Ready to pitch" : "Open"
     });
     ["i-name","i-stay","i-num","i-site","i-claude"].forEach(function(i){ el(i).value=""; });
+    el("i-code").value = "+91";
     el("i-name").focus();
     toast(builtLink ? stay + " saved \u2014 ready to pitch" : stay + " saved");
   }catch(e){ toast("Couldn\u2019t save \u2014 " + (e && e.code ? e.code : "try again")); }
@@ -172,6 +194,7 @@ el("saveBtn").addEventListener("click", async function(){
 
 el("clearBtn").addEventListener("click", function(){
   ["i-name","i-stay","i-num","i-site","i-claude"].forEach(function(i){ el(i).value=""; });
+  el("i-code").value = "+91";
   ["f-name","f-stay","f-num"].forEach(function(f){ el(f).classList.remove("bad"); });
   el("i-name").focus();
 });
@@ -267,7 +290,8 @@ function openEdit(id){
   var c = byId(id); if (!c) return;
   state.editingId = id;
   el("e-name").value = c.name||""; el("e-stay").value = c.homestay||"";
-  el("e-num").value = c.number||""; el("e-site").value = c.website||"";
+  var phone = phoneParts(c.number);
+  el("e-code").value = phone.code; el("e-num").value = phone.local; el("e-site").value = c.website||"";
   el("e-claude").value = c.claudeLink||""; el("e-status").value = c.status||"Open";
   el("editOverlay").classList.add("is-on");
   el("e-name").focus();
@@ -279,12 +303,13 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeE
 
 el("editSave").addEventListener("click", async function(){
   var id = state.editingId; if (!id) return;
-  var name = el("e-name").value.trim(), stay = el("e-stay").value.trim(), num = el("e-num").value.trim();
+  var name = el("e-name").value.trim(), stay = el("e-stay").value.trim(), num = el("e-num").value.trim(), code = el("e-code").value.trim();
   if (!name || !stay || !num){ toast("Name, homestay and number are needed"); return; }
+  if (!validPhoneInput(code, num)){ toast("Enter a valid country code and phone number"); return; }
   this.disabled = true;
   try{
     await patchClient(id, {
-      name:name, homestay:stay, number:num,
+      name:name, homestay:stay, number:fullPhone(code, num),
       website: tidyUrl(el("e-site").value),
       claudeLink: tidyUrl(el("e-claude").value),
       status: el("e-status").value

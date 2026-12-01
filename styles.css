@@ -108,6 +108,7 @@ input::placeholder, textarea::placeholder{color:var(--ink-3)}
 .field.bad .err{display:block}
 .field.bad input{border-color:var(--crimson)}
 .form-actions{display:flex; gap:14px; align-items:center; margin-top:24px}
+.phone-input{display:grid; grid-template-columns:100px minmax(0,1fr); gap:9px}
 
 /* ===================== BUTTONS ===================== */
 .btn{
