@@ -40,36 +40,43 @@
 
   <section class="page is-on" id="page-add" role="tabpanel" aria-labelledby="tab-add">
     <h1>Add a client</h1>
-    <p class="sub">One homestay owner per entry. Everything saved here shows up under Clients, where you set the status.</p>
+    <p class="sub">Add a company and its contact details. All fields are optional.</p>
 
     <div class="card form-card">
       <div class="two">
-        <div class="field" id="f-name">
-          <label for="i-name">Client name</label>
-          <input type="text" id="i-name" autocomplete="off" placeholder="Owner's name">
-          <div class="err">Add the client's name.</div>
+        <div class="field" id="f-company">
+          <label for="i-company">Company name</label>
+          <input type="text" id="i-company" autocomplete="organization" placeholder="Company name">
         </div>
-        <div class="field" id="f-stay">
-          <label for="i-stay">Homestay name</label>
-          <input type="text" id="i-stay" autocomplete="off" placeholder="Property name">
-          <div class="err">Add the homestay name.</div>
+        <div class="field">
+          <label for="i-contact">Contact name <span class="hint">— optional</span></label>
+          <input type="text" id="i-contact" autocomplete="name" placeholder="Contact name">
         </div>
       </div>
 
-      <div class="field" id="f-num">
-        <label>WhatsApp number <span class="hint">— for example, +1 for the US; omit any local leading 0</span></label>
-        <div class="phone-input"><input type="text" id="i-code" autocomplete="tel-country-code" inputmode="tel" value="+91" aria-label="Country calling code" placeholder="+1"><input type="tel" id="i-num" autocomplete="tel-national" placeholder="9876543210" aria-label="Local phone number"></div>
-        <div class="err">Add a number you can message.</div>
+      <div class="two">
+        <div class="field">
+          <label>Contact number <span class="hint">— optional</span></label>
+          <div class="phone-input"><input type="text" id="i-code" autocomplete="tel-country-code" inputmode="tel" value="+91" aria-label="Country calling code" placeholder="+1"><input type="tel" id="i-num" autocomplete="tel-national" placeholder="Phone number" aria-label="Local phone number"></div>
+        </div>
+        <div class="field">
+          <label for="i-email">Mail ID <span class="hint">— optional</span></label>
+          <input type="email" id="i-email" autocomplete="email" placeholder="name@example.com">
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="field"><label for="i-country">Country <span class="hint">— optional</span></label><input type="text" id="i-country" autocomplete="country-name" placeholder="Country"></div>
+        <div class="field"><label for="i-region">State <span class="hint">— optional</span></label><input type="text" id="i-region" autocomplete="address-level1" placeholder="State or region"></div>
       </div>
 
       <div class="field">
-        <label for="i-site">Their current website <span class="hint">— leave blank if they have none</span></label>
-        <input type="url" id="i-site" autocomplete="off" placeholder="https://">
+        <label for="i-site">Website <span class="hint">— optional</span></label>
+        <input type="url" id="i-site" autocomplete="url" placeholder="https://">
       </div>
-
       <div class="field">
-        <label for="i-claude">Site you built <span class="hint">— the link you'll send them</span></label>
-        <input type="url" id="i-claude" autocomplete="off" placeholder="https://claude.ai/...">
+        <label for="i-instagram">Instagram link <span class="hint">— optional; a profile name is fine</span></label>
+        <input type="text" id="i-instagram" autocomplete="url" placeholder="https://instagram.com/... or @username">
       </div>
 
       <div class="form-actions">
@@ -81,9 +88,9 @@
 
   <section class="page" id="page-list" role="tabpanel" aria-labelledby="tab-list">
     <h1>Clients</h1>
-    <p class="sub">Change a status straight from the row. Mark someone “Ready to pitch” to make them selectable on the Pitch page.</p>
+    <p class="sub">Company, contact details, links, and status for each client.</p>
     <div class="toolbar">
-      <input type="text" id="search" placeholder="Search name, homestay or number" aria-label="Search clients">
+      <input type="text" id="search" placeholder="Search company, contact, number or location" aria-label="Search clients">
       <div class="filter-wrap" id="filterWrap"></div>
     </div>
     <div id="listWrap"></div>
@@ -91,7 +98,7 @@
 
   <section class="page" id="page-pitch" role="tabpanel" aria-labelledby="tab-pitch">
     <h1>Pitch</h1>
-    <p class="sub">Pick who you're messaging, grab the link, write the message, send it on WhatsApp.</p>
+    <p class="sub">Filter clients, open their contact links, and send your message.</p>
     <div id="pitchWrap"></div>
   </section>
 
@@ -101,12 +108,19 @@
   <div class="modal">
     <h3 id="editTitle">Edit client</h3>
     <div class="two">
-      <div class="field"><label for="e-name">Client name</label><input type="text" id="e-name"></div>
-      <div class="field"><label for="e-stay">Homestay name</label><input type="text" id="e-stay"></div>
+      <div class="field"><label for="e-company">Company name</label><input type="text" id="e-company"></div>
+      <div class="field"><label for="e-contact">Contact name <span class="hint">— optional</span></label><input type="text" id="e-contact"></div>
     </div>
-    <div class="field"><label>WhatsApp number <span class="hint">— for example, +1 for the US; omit any local leading 0</span></label><div class="phone-input"><input type="text" id="e-code" autocomplete="tel-country-code" inputmode="tel" aria-label="Country calling code" placeholder="+91"><input type="tel" id="e-num" autocomplete="tel-national" placeholder="9876543210" aria-label="Local phone number"></div></div>
-    <div class="field"><label for="e-site">Their current website</label><input type="url" id="e-site"></div>
-    <div class="field"><label for="e-claude">Site you built</label><input type="url" id="e-claude"></div>
+    <div class="two">
+      <div class="field"><label>Contact number</label><div class="phone-input"><input type="text" id="e-code" autocomplete="tel-country-code" inputmode="tel" aria-label="Country calling code"><input type="tel" id="e-num" autocomplete="tel-national" placeholder="Phone number" aria-label="Local phone number"></div></div>
+      <div class="field"><label for="e-email">Mail ID</label><input type="email" id="e-email" autocomplete="email"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="e-country">Country</label><input type="text" id="e-country" autocomplete="country-name"></div>
+      <div class="field"><label for="e-region">State</label><input type="text" id="e-region" autocomplete="address-level1"></div>
+    </div>
+    <div class="field"><label for="e-site">Website</label><input type="url" id="e-site"></div>
+    <div class="field"><label for="e-instagram">Instagram link</label><input type="text" id="e-instagram" placeholder="https://instagram.com/... or @username"></div>
     <div class="field"><label for="e-status">Status</label><select id="e-status"></select></div>
     <div class="form-actions">
       <button class="linkish" id="editCancel">Cancel</button>

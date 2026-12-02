@@ -19,38 +19,40 @@ var auth = getAuth(firebaseApp);
 var db = getFirestore(firebaseApp);
 var googleProvider = new GoogleAuthProvider();
 
-var STATUSES = ["Open","Ready to pitch","Pitched","Converted","Done"];
-var SCLASS = {"Open":"s-open","Ready to pitch":"s-ready","Pitched":"s-pitch","Converted":"s-conv","Done":"s-done"};
+var STATUSES = ["Contacted once","Contacted twice","In discussion","Converted","Rejected"];
+var SCLASS = {"Contacted once":"s-open","Contacted twice":"s-ready","In discussion":"s-pitch","Converted":"s-conv","Rejected":"s-done"};
 function sclass(st){ return SCLASS[st] || "s-open"; }
 
 var ICON = {
-  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
-  open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.4 3.4 8.5S14.3 18.1 12 20.5c-2.3-2.4-3.4-5.4-3.4-8.5S9.7 5.9 12 3.5z"/></svg>',
-  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.1 5.3 5.4 2-5.4 2-2.1 5.4-2.1-5.4-5.4-2 5.4-2z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>',
+  instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 3.8-2 1.2a12 12 0 0 0 5.4 5.4l1.2-2 3.8 1.5v3a1.6 1.6 0 0 1-1.7 1.6A15.6 15.6 0 0 1 5 6.2 1.6 1.6 0 0 1 6.6 3.5z"/></svg>',
   wa:'<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.2 21.8l5.2-1.4A9.7 9.7 0 1 0 12 2.2zm0 1.8a7.9 7.9 0 1 1-4 14.7l-.4-.2-3 .8.8-2.9-.2-.4A7.9 7.9 0 0 1 12 4zm-3.1 3.6c-.2 0-.5 0-.7.1-.3.1-1.1.6-1.1 1.9s.9 2.6 1 2.8c.1.2 1.8 3 4.5 4 .6.3 1.1.4 1.5.5.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.1-.3-.2-.6-.3l-1.5-.8c-.2-.1-.4-.1-.6.1l-.6.8c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.1-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.2-.5s0-.3-.1-.4l-.7-1.6c-.2-.4-.4-.4-.6-.4h-.1z"/></svg>'
 };
 
-var state = { page:"add", clients:[], filter:"All", search:"", editingId:null, pitchId:null, msgTouched:false, draft:null, confirmId:null, fresh:true };
+var state = { page:"add", clients:[], filter:"All", search:"", editingId:null, pitchId:null, pitchStatusFilter:"All", pitchCountryFilter:"All", pitchRegionFilter:"All", msgTouched:false, draft:null, confirmId:null, fresh:true };
 /* =========================================================================
    DATA LAYER — Firestore stores the client records in the cloud.
 
    A client record looks like this. Keep these exact field names:
      {
        id:         "abc123",              // string, assigned by the store
-       name:       "Ravi Kumar",          // client / owner name    (required)
-       homestay:   "Woodlark Homestay",   // property name          (required)
-       number:     "9876543210",          // raw as typed           (required)
+       companyName:"Acme Builders",       // company name
+       contactName:"Ravi Kumar",          // contact name, optional
+       number:     "+91 9876543210",
+       email:      "hello@example.com",
+       country:    "India",
+       region:     "Karnataka",
        website:    "https://...",         // their existing site, may be ""
-       claudeLink: "https://...",         // the site you built,    may be ""
-       status:     "Open",                // Open | Ready to pitch | Converted | Done
+       instagram:  "https://instagram.com/...",
+       status:     "Contacted once",
        createdAt:  1760000000000          // epoch milliseconds, used for sorting
      }
 
    ========================================================================= */
 
-var FIELDS = ["name","homestay","number","website","claudeLink","status","createdAt"];
+var FIELDS = ["companyName","contactName","number","email","country","region","website","instagram","status","createdAt"];
 var clientsCollection = collection(db, "clients");
 var Store = {
   list: async function(){
@@ -87,7 +89,7 @@ function sortClients(){ state.clients.sort(function(a,b){ return (b.createdAt||0
 
 async function createClient(data){
   data.createdAt = Date.now();
-  if (!data.status) data.status = "Open";
+  if (!data.status) data.status = "Contacted once";
   try { await Store.create(data); }
   finally { await refresh(); }
 }
@@ -109,6 +111,8 @@ async function removeClient(id){
 /* ---------------- helpers ---------------- */
 
 function byId(id){ for (var i=0;i<state.clients.length;i++) if (state.clients[i].id===id) return state.clients[i]; return null; }
+function companyOf(c){ return c.companyName || c.name || ""; }
+function contactOf(c){ return c.contactName || c.homestay || ""; }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function el(id){ return document.getElementById(id); }
 
@@ -118,6 +122,13 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("is-on"); }, 2400);
 }
 function tidyUrl(u){ u = (u||"").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; return u; }
+function tidyInstagram(u){
+  u = (u||"").trim(); if (!u) return "";
+  if (u.charAt(0) === "@") u = u.slice(1);
+  if (!/^https?:\/\//i.test(u)) u = "https://www.instagram.com/" + u.replace(/^\/+/,"");
+  return u;
+}
+function gmailHref(email){ return "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(email||""); }
 function waDigits(raw){
   var value = String(raw||"").trim(), d = value.replace(/\D/g,"");
   if (/^00/.test(value)) d = d.slice(2);
@@ -125,19 +136,23 @@ function waDigits(raw){
   return d;
 }
 function phoneParts(raw){
-  var match = String(raw||"").trim().match(/^(\+\d{1,4})\s+(.+)$/);
-  return match ? {code:match[1], local:match[2]} : {code:"+91", local:String(raw||"")};
+  var value=String(raw||"").trim(), match=value.match(/^(\+\d{1,4})\s+(.+)$/);
+  if (match) return {code:match[1],local:match[2]};
+  if (/^\+\d{7,15}$/.test(value)) return {code:"",local:value};
+  return {code:"+91",local:value};
 }
 function fullPhone(code, local){
   var c = String(code||"").trim(), n = String(local||"").trim();
-  if (/^\+\d+$/.test(n)) return n;
+  if (/^\+/.test(n)) return "+" + n.replace(/\D/g,"");
+  if (/^00/.test(n)) return "+" + n.replace(/\D/g,"").slice(2);
   var digits = c.replace(/\D/g,"");
   return "+" + digits + " " + n;
 }
 function validPhoneInput(code, local){
-  if (/^\+\d{7,15}$/.test(String(local||"").trim())) return true;
+  var value = String(local||"").trim();
+  if (/^\+|^00/.test(value)){ var intlDigits=value.replace(/\D/g,""); if (/^00/.test(value)) intlDigits=intlDigits.slice(2); return intlDigits.length>=7 && intlDigits.length<=15; }
   var c = String(code||"").replace(/\D/g,""), n = String(local||"").replace(/\D/g,"");
-  return c.length >= 1 && c.length <= 4 && n.length >= 4 && c.length + n.length <= 15;
+  return c.length >= 1 && c.length <= 4 && n.length >= 4 && c.length + n.length >= 7 && c.length + n.length <= 15;
 }
 function prettyNum(raw){
   var d = String(raw||"").replace(/\D/g,"");
@@ -168,35 +183,32 @@ function go(page){
 
 /* ---------------- page 1 ---------------- */
 
-function markBad(fid, bad){ el(fid).classList.toggle("bad", bad); }
-
 el("saveBtn").addEventListener("click", async function(){
-  var name = el("i-name").value.trim(), stay = el("i-stay").value.trim(), num = el("i-num").value.trim(), code = el("i-code").value.trim();
-  markBad("f-name", !name); markBad("f-stay", !stay); markBad("f-num", !num);
-  if (!name || !stay || !num) return;
-  if (!validPhoneInput(code, num)){ toast("Enter a valid country code and phone number"); return; }
+  var phone = el("i-num").value.trim(), code = el("i-code").value.trim();
+  if (phone && !validPhoneInput(code, phone)){ toast("Check the country code and phone number"); return; }
   var btn = this; btn.disabled = true;
-  var builtLink = tidyUrl(el("i-claude").value);
   try{
     await createClient({
-      name:name, homestay:stay, number:fullPhone(code, num),
+      companyName:el("i-company").value.trim(),
+      contactName:el("i-contact").value.trim(),
+      number:phone ? fullPhone(code, phone) : "",
+      email:el("i-email").value.trim(), country:el("i-country").value.trim(), region:el("i-region").value.trim(),
       website: tidyUrl(el("i-site").value),
-      claudeLink: builtLink,
-      status: builtLink ? "Ready to pitch" : "Open"
+      instagram: tidyInstagram(el("i-instagram").value),
+      status:"Contacted once"
     });
-    ["i-name","i-stay","i-num","i-site","i-claude"].forEach(function(i){ el(i).value=""; });
+    ["i-company","i-contact","i-num","i-email","i-country","i-region","i-site","i-instagram"].forEach(function(i){ el(i).value=""; });
     el("i-code").value = "+91";
-    el("i-name").focus();
-    toast(builtLink ? stay + " saved \u2014 ready to pitch" : stay + " saved");
+    el("i-company").focus();
+    toast("Client saved");
   }catch(e){ toast("Couldn\u2019t save \u2014 " + (e && e.code ? e.code : "try again")); }
   btn.disabled = false;
 });
 
 el("clearBtn").addEventListener("click", function(){
-  ["i-name","i-stay","i-num","i-site","i-claude"].forEach(function(i){ el(i).value=""; });
+  ["i-company","i-contact","i-num","i-email","i-country","i-region","i-site","i-instagram"].forEach(function(i){ el(i).value=""; });
   el("i-code").value = "+91";
-  ["f-name","f-stay","f-num"].forEach(function(f){ el(f).classList.remove("bad"); });
-  el("i-name").focus();
+  el("i-company").focus();
 });
 
 /* ---------------- page 2 ---------------- */
@@ -206,8 +218,9 @@ el("search").addEventListener("input", function(){ state.search = this.value.toL
 function renderChips(){
   var counts = {All: state.clients.length};
   STATUSES.forEach(function(s){ counts[s] = 0; });
-  state.clients.forEach(function(c){ if (counts[c.status] != null) counts[c.status]++; });
+  state.clients.forEach(function(c){ if (counts[c.status] == null && c.status) counts[c.status] = 0; if (c.status) counts[c.status]++; });
   var all = ["All"].concat(STATUSES);
+  Object.keys(counts).forEach(function(s){ if (s !== "All" && all.indexOf(s) < 0) all.push(s); });
   el("filterWrap").innerHTML = '<select id="statusFilter" aria-label="Filter by status">'
     + all.map(function(s){
         return '<option value="'+esc(s)+'"'+(state.filter===s?" selected":"")+'>'+esc(s)+' ('+counts[s]+')</option>';
@@ -222,7 +235,7 @@ function visibleClients(){
   return state.clients.filter(function(c){
     if (state.filter !== "All" && c.status !== state.filter) return false;
     if (!state.search) return true;
-    return ((c.name||"")+" "+(c.homestay||"")+" "+(c.number||"")).toLowerCase().indexOf(state.search) > -1;
+    return [companyOf(c),contactOf(c),c.number,c.email,c.country,c.region].join(" ").toLowerCase().indexOf(state.search) > -1;
   });
 }
 
@@ -230,7 +243,7 @@ function renderList(){
   var w = el("listWrap"), rows = visibleClients(), fresh = state.fresh;
   state.fresh = false;
   if (!state.clients.length){
-    w.innerHTML = '<div class="empty"><p>No clients yet</p><small>Add your first homestay owner to start tracking.</small><button class="btn primary" id="toAdd">Add a client</button></div>';
+    w.innerHTML = '<div class="empty"><p>No clients yet</p><small>Add your first company to start tracking.</small><button class="btn primary" id="toAdd">Add a client</button></div>';
     el("toAdd").addEventListener("click", function(){ go("add"); });
     return;
   }
@@ -239,25 +252,27 @@ function renderList(){
     return;
   }
   var body = rows.map(function(c, i){
-    var opts = STATUSES.map(function(s){ return '<option value="'+esc(s)+'"'+(c.status===s?" selected":"")+'>'+esc(s)+'</option>'; }).join("");
-    var site = c.website ? '<a href="'+esc(c.website)+'" target="_blank" rel="noopener" title="Their website">'+ICON.globe+'</a>' : '';
-    var mine = c.claudeLink ? '<a href="'+esc(c.claudeLink)+'" target="_blank" rel="noopener" title="Site you built">'+ICON.spark+'</a>' : '';
+    var currentStatus = c.status || "Contacted once";
+    var statusChoices = STATUSES.slice(); if (statusChoices.indexOf(currentStatus) < 0) statusChoices.push(currentStatus);
+    var opts = statusChoices.map(function(s){ return '<option value="'+esc(s)+'"'+(currentStatus===s?" selected":"")+'>'+esc(s)+'</option>'; }).join("");
+    var mail = c.email ? '<a href="'+esc(gmailHref(c.email))+'" target="_blank" rel="noopener" title="Email '+esc(c.email)+'" aria-label="Email '+esc(c.email)+'">'+ICON.mail+'</a>' : '';
+    var site = c.website ? '<a href="'+esc(tidyUrl(c.website))+'" target="_blank" rel="noopener" title="Website" aria-label="Website">'+ICON.globe+'</a>' : '';
+    var instagram = c.instagram ? '<a href="'+esc(tidyInstagram(c.instagram))+'" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram">'+ICON.instagram+'</a>' : '';
     var del = state.confirmId === c.id
       ? '<button class="btn danger" data-del="'+c.id+'">Confirm delete</button>'
       : '<button class="btn danger" data-ask="'+c.id+'">Delete</button>';
     var anim = fresh && i < 12 ? ' class="in" style="animation-delay:'+(i*0.035).toFixed(3)+'s"' : '';
     return '<tr'+anim+'>'
-      + '<td class="t-client" data-label="Client"><span class="c-name">'+esc(c.name)+'</span></td>'
-      + '<td class="t-stay" data-label="Homestay">'+esc(c.homestay)+'</td>'
+      + '<td class="t-client" data-label="Company"><span class="c-name">'+esc(companyOf(c)||"(No company name)")+'</span>'+(contactOf(c)?'<span class="c-sub client-contact">'+esc(contactOf(c))+'</span>':'')+'</td>'
       + '<td class="t-num num" data-label="Number">'+esc(prettyNum(c.number))+'</td>'
-      + '<td class="t-links links" data-label="Links">'+site+mine+'</td>'
-      + '<td class="t-status" data-label="Status"><select class="status-sel '+sclass(c.status)+'" data-st="'+c.id+'" aria-label="Status for '+esc(c.homestay)+'">'+opts+'</select></td>'
+      + '<td class="t-links links" data-label="Links">'+mail+site+instagram+'</td>'
+      + '<td class="t-status" data-label="Status"><select class="status-sel '+sclass(currentStatus)+'" data-st="'+c.id+'" aria-label="Status for '+esc(companyOf(c))+'">'+opts+'</select></td>'
       + '<td class="t-act act"><button class="linkish" data-edit="'+c.id+'">Edit</button>'+del+'</td>'
       + '</tr>';
   }).join("");
 
   w.innerHTML = '<div class="table-wrap"><table><thead><tr>'
-    + '<th>Client</th><th>Homestay</th><th>Number</th><th>Links</th><th>Status</th><th></th>'
+    + '<th>Company / contact</th><th>Contact number</th><th>Links</th><th>Status</th><th></th>'
     + '</tr></thead><tbody>'+body+'</tbody></table></div>';
 
   Array.prototype.forEach.call(w.querySelectorAll("[data-st]"), function(s){
@@ -289,12 +304,16 @@ el("e-status").innerHTML = STATUSES.map(function(s){ return '<option>'+esc(s)+'<
 function openEdit(id){
   var c = byId(id); if (!c) return;
   state.editingId = id;
-  el("e-name").value = c.name||""; el("e-stay").value = c.homestay||"";
+  el("e-company").value = companyOf(c); el("e-contact").value = contactOf(c);
   var phone = phoneParts(c.number);
-  el("e-code").value = phone.code; el("e-num").value = phone.local; el("e-site").value = c.website||"";
-  el("e-claude").value = c.claudeLink||""; el("e-status").value = c.status||"Open";
+  el("e-code").value = phone.code; el("e-num").value = phone.local;
+  el("e-email").value = c.email||""; el("e-country").value = c.country||""; el("e-region").value = c.region||"";
+  el("e-site").value = c.website||""; el("e-instagram").value = c.instagram||"";
+  var editStatuses = STATUSES.slice(); if (c.status && editStatuses.indexOf(c.status)<0) editStatuses.push(c.status);
+  el("e-status").innerHTML = editStatuses.map(function(st){ return '<option>'+esc(st)+'</option>'; }).join("");
+  el("e-status").value = c.status||"Contacted once";
   el("editOverlay").classList.add("is-on");
-  el("e-name").focus();
+  el("e-company").focus();
 }
 function closeEdit(){ el("editOverlay").classList.remove("is-on"); state.editingId = null; }
 el("editCancel").addEventListener("click", closeEdit);
@@ -303,15 +322,16 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeE
 
 el("editSave").addEventListener("click", async function(){
   var id = state.editingId; if (!id) return;
-  var name = el("e-name").value.trim(), stay = el("e-stay").value.trim(), num = el("e-num").value.trim(), code = el("e-code").value.trim();
-  if (!name || !stay || !num){ toast("Name, homestay and number are needed"); return; }
-  if (!validPhoneInput(code, num)){ toast("Enter a valid country code and phone number"); return; }
+  var num = el("e-num").value.trim(), code = el("e-code").value.trim();
+  if (num && !validPhoneInput(code, num)){ toast("Check the country code and phone number"); return; }
   this.disabled = true;
   try{
     await patchClient(id, {
-      name:name, homestay:stay, number:fullPhone(code, num),
+      companyName:el("e-company").value.trim(), contactName:el("e-contact").value.trim(),
+      number:num ? fullPhone(code, num) : "",
+      email:el("e-email").value.trim(), country:el("e-country").value.trim(), region:el("e-region").value.trim(),
       website: tidyUrl(el("e-site").value),
-      claudeLink: tidyUrl(el("e-claude").value),
+      instagram: tidyInstagram(el("e-instagram").value),
       status: el("e-status").value
     });
     toast("Changes saved"); closeEdit();
@@ -321,33 +341,57 @@ el("editSave").addEventListener("click", async function(){
 
 /* ---------------- page 3 ---------------- */
 
-function readyList(){ return state.clients.filter(function(c){ return c.status === "Ready to pitch"; }); }
-
+function pitchCandidates(){
+  return state.clients.filter(function(c){
+    if (state.pitchStatusFilter !== "All" && (c.status||"Contacted once") !== state.pitchStatusFilter) return false;
+    if (state.pitchCountryFilter !== "All" && (c.country||"") !== state.pitchCountryFilter) return false;
+    if (state.pitchRegionFilter !== "All" && (c.region||"") !== state.pitchRegionFilter) return false;
+    return true;
+  });
+}
+function optionList(values, selected, allLabel){
+  var list = [{value:"All",label:allLabel}].concat(values.map(function(v){ return {value:v,label:v}; }));
+  return list.map(function(o){ return '<option value="'+esc(o.value)+'"'+(selected===o.value?' selected':'')+'>'+esc(o.label)+'</option>'; }).join("");
+}
 function renderPitch(){
-  var w = el("pitchWrap"), ready = readyList();
-  if (!ready.length){
-    w.innerHTML = '<div class="empty"><p>Nobody is ready to pitch</p><small>Set a client\u2019s status to \u201cReady to pitch\u201d and they\u2019ll appear here.</small><button class="btn ghost" id="toList">Open clients</button></div>';
-    el("toList").addEventListener("click", function(){ go("list"); });
-    return;
-  }
+  var w = el("pitchWrap"), countries = [], regions = [], statuses = STATUSES.slice();
+  state.clients.forEach(function(c){
+    if (c.country && countries.indexOf(c.country)<0) countries.push(c.country);
+    if (c.region && (state.pitchCountryFilter==="All" || c.country===state.pitchCountryFilter) && regions.indexOf(c.region)<0) regions.push(c.region);
+    if (c.status && statuses.indexOf(c.status)<0) statuses.push(c.status);
+  });
+  countries.sort(); regions.sort();
+  if (state.pitchRegionFilter!=="All" && regions.indexOf(state.pitchRegionFilter)<0) state.pitchRegionFilter="All";
+  if (state.pitchStatusFilter!=="All" && statuses.indexOf(state.pitchStatusFilter)<0) state.pitchStatusFilter="All";
+  var candidates = pitchCandidates();
   var c = state.pitchId ? byId(state.pitchId) : null;
-  if (c && c.status !== "Ready to pitch"){ c = null; state.pitchId = null; }
+  if (c && candidates.indexOf(c)<0){ c=null; state.pitchId=null; }
 
-  w.innerHTML =
-    '<div class="card step">'
-    + '<h2>Who are you messaging</h2>'
-    + '<div class="two">'
-    +   comboHTML("num","Number","Type a number", c ? prettyNum(c.number) : "")
-    +   comboHTML("stay","Homestay","Type a homestay name", c ? c.homestay : "")
+  w.innerHTML = '<div class="card pitch-filter-card"><div class="pitch-filters">'
+    + '<div class="field"><label for="pitchStatusFilter">Status</label><select id="pitchStatusFilter">'+optionList(statuses,state.pitchStatusFilter,"All statuses")+'</select></div>'
+    + '<div class="field"><label for="pitchCountryFilter">Country</label><select id="pitchCountryFilter">'+optionList(countries,state.pitchCountryFilter,"All countries")+'</select></div>'
+    + '<div class="field"><label for="pitchRegionFilter">State</label><select id="pitchRegionFilter">'+optionList(regions,state.pitchRegionFilter,"All states")+'</select></div>'
     + '</div></div>'
-    + '<div id="pitchDetails">' + (c ? detailsHTML(c) : noPickHTML()) + '</div>';
+    + (candidates.length ? '<div class="card step"><h2>Find a client</h2><div class="two">'
+      + comboHTML("num","Contact number","Type a number",c?prettyNum(c.number):"")
+      + comboHTML("company","Company","Type a company name",c?companyOf(c):"")
+      + '</div></div>'
+      + '<div id="pitchDetails">'+(c?detailsHTML(c):noPickHTML())+'</div>'
+      : '<div class="empty"><p>No clients match these filters</p><small>Change the status, country, or state filters to see clients.</small></div>');
 
-  wireCombo("num"); wireCombo("stay");
-  if (c) wireDetails(c);
+  ["pitchStatusFilter","pitchCountryFilter","pitchRegionFilter"].forEach(function(id){
+    el(id).addEventListener("change",function(){
+      state.pitchStatusFilter=el("pitchStatusFilter").value;
+      state.pitchCountryFilter=el("pitchCountryFilter").value;
+      state.pitchRegionFilter=el("pitchRegionFilter").value;
+      renderPitch();
+    });
+  });
+  if (candidates.length){ wireCombo("num"); wireCombo("company"); if (c) wireDetails(c); }
 }
 
 function noPickHTML(){
-  return '<div class="empty"><p>Pick someone to pitch</p><small>Search by number or homestay name above \u2014 picking one fills the other.</small></div>';
+  return '<div class="empty"><p>Pick a client</p><small>Search by contact number or company name above.</small></div>';
 }
 
 function comboHTML(kind, label, ph, value){
@@ -368,14 +412,14 @@ function wireCombo(kind){
   function matchesFor(q){
     q = (q||"").trim().toLowerCase();
     var qd = q.replace(/\D/g,"");
-    return readyList().filter(function(r){
+    return pitchCandidates().filter(function(r){
       if (!q) return true;
-      var name = (r.name||"").toLowerCase();
+      var name = (companyOf(r)+" "+contactOf(r)).toLowerCase();
       if (kind === "num"){
         var d = String(r.number||"").replace(/\D/g,"");
         return (qd.length > 0 && d.indexOf(qd) > -1) || name.indexOf(q) > -1;
       }
-      return (r.homestay||"").toLowerCase().indexOf(q) > -1 || name.indexOf(q) > -1;
+      return companyOf(r).toLowerCase().indexOf(q) > -1 || name.indexOf(q) > -1;
     });
   }
   function draw(){
@@ -384,8 +428,8 @@ function wireCombo(kind){
     list.innerHTML = matches.map(function(r,i){
       var on = i === active ? ' class="on"' : '';
       return kind === "num"
-        ? '<li data-i="'+i+'"'+on+'><b class="num">'+esc(prettyNum(r.number))+'</b><span>'+esc(r.name)+' \u00b7 '+esc(r.homestay)+'</span></li>'
-        : '<li data-i="'+i+'"'+on+'><b>'+esc(r.homestay)+'</b><span>'+esc(r.name)+' \u00b7 '+esc(prettyNum(r.number))+'</span></li>';
+        ? '<li data-i="'+i+'"'+on+'><b class="num">'+esc(prettyNum(r.number))+'</b><span>'+esc(companyOf(r))+(contactOf(r)?' \u00b7 '+esc(contactOf(r)):'')+'</span></li>'
+        : '<li data-i="'+i+'"'+on+'><b>'+esc(companyOf(r)||"(No company name)")+'</b><span>'+esc(contactOf(r))+(r.number?' \u00b7 '+esc(prettyNum(r.number)):'')+'</span></li>';
     }).join("");
     Array.prototype.forEach.call(list.querySelectorAll("[data-i]"), function(li){
       li.addEventListener("mousedown", function(e){ e.preventDefault(); pick(matches[+li.dataset.i]); });
@@ -401,7 +445,7 @@ function wireCombo(kind){
     box.classList.toggle("has-value", !!input.value);
     if (state.pitchId){
       state.pitchId = null; state.msgTouched = false; state.draft = null;
-      var other = kind === "num" ? "stay" : "num";
+      var other = kind === "num" ? "company" : "num";
       var oi = el("p-"+other);
       if (oi){ oi.value = ""; el("combo-"+other).classList.remove("has-value"); }
       var d = el("pitchDetails"); if (d) d.innerHTML = noPickHTML();
@@ -439,23 +483,25 @@ function closeAllCombos(){
 
 function detailsHTML(c){
   var dialDigits = waDigits(c.number);
-  var stOpts = STATUSES.map(function(st){
-    return '<option value="'+esc(st)+'"'+(c.status===st?" selected":"")+'>'+esc(st)+'</option>';
+  var currentStatus = c.status||"Contacted once", statusValues = STATUSES.slice();
+  if (statusValues.indexOf(currentStatus)<0) statusValues.push(currentStatus);
+  var stOpts = statusValues.map(function(st){
+    return '<option value="'+esc(st)+'"'+(currentStatus===st?" selected":"")+'>'+esc(st)+'</option>';
   }).join("");
+  var mail = c.email ? '<a class="btn ghost" href="'+esc(gmailHref(c.email))+'" target="_blank" rel="noopener">'+ICON.mail+'Email</a>' : '';
+  var website = c.website ? '<a class="btn ghost" href="'+esc(tidyUrl(c.website))+'" target="_blank" rel="noopener">'+ICON.globe+'Website</a>' : '';
+  var instagram = c.instagram ? '<a class="btn ghost" href="'+esc(tidyInstagram(c.instagram))+'" target="_blank" rel="noopener">'+ICON.instagram+'Instagram</a>' : '';
   return '<div class="card step">'
-    + '<div class="pitch-head"><b>'+esc(c.homestay)+'</b><span class="c-sub">'+esc(c.name)+' \u00b7 '+esc(prettyNum(c.number))+'</span>'
-    +   '<select class="status-sel '+sclass(c.status)+'" id="p-status" aria-label="Status for '+esc(c.homestay)+'">'+stOpts+'</select>'
+    + '<div class="pitch-head"><div><b>'+esc(companyOf(c)||"(No company name)")+'</b>'
+    + (contactOf(c)?'<span class="c-sub client-contact">'+esc(contactOf(c))+'</span>':'')
+    + (c.country||c.region?'<span class="c-sub client-contact">'+esc([c.region,c.country].filter(Boolean).join(", "))+'</span>':'')+'</div>'
+    +   '<select class="status-sel '+sclass(currentStatus)+'" id="p-status" aria-label="Change client status">'+stOpts+'</select>'
     + '</div>'
-    + (dialDigits.length >= 10
-        ? '<div class="call-row"><a class="btn ghost" href="tel:+'+dialDigits+'">'+ICON.phone+'Call '+esc(prettyNum(c.number))+'</a>'
-          + '<span class="note">Opens your phone with the number ready \u2014 you still press call.</span></div>'
-        : '<p class="c-sub call-row" style="margin:0">That number looks incomplete, so there\u2019s nothing to dial. Fix it under Clients \u2192 Edit.</p>')
-    + '<h2 style="margin-top:18px">The link you\u2019ll send</h2>'
-    + (c.claudeLink
-        ? '<div class="link-row"><input type="text" id="p-link" readonly value="'+esc(c.claudeLink)+'" aria-label="Site link">'
-          + '<button class="icon-btn" id="copyLink" title="Copy link" aria-label="Copy link">'+ICON.copy+'</button>'
-          + '<a class="icon-btn" href="'+esc(c.claudeLink)+'" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab">'+ICON.open+'</a></div>'
-        : '<p class="c-sub" style="margin:0">No link saved for this homestay yet. Add it under Clients \u2192 Edit.</p>')
+    + '<div class="contact-actions">'
+    + (dialDigits.length >= 7 ? '<a class="btn ghost" href="tel:+'+dialDigits+'">'+ICON.phone+'Call '+esc(prettyNum(c.number))+'</a>' : '')
+    + mail+website+instagram
+    + (!c.number?'<span class="note">No contact number saved.</span>':'')
+    + '</div>'
     + '</div>'
     + '<div class="card step">'
     + '<div class="field" style="margin-bottom:0">'
@@ -484,19 +530,11 @@ function wireDetails(c){
       stSel.className = "status-sel " + sclass(v) + " flash";
       try{
         await patchClient(c.id, {status:v});
-        toast(v === "Ready to pitch" ? "Still ready to pitch" : "Moved to \u201c"+v+"\u201d");
+        toast("Moved to \u201c"+v+"\u201d");
       }catch(e){ toast("Couldn\u2019t update the status"); }
     });
   }
 
-  if (c.claudeLink){
-    el("copyLink").addEventListener("click", function(){
-      var v = c.claudeLink;
-      if (navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(v).then(function(){ toast("Link copied"); }, function(){ fallbackCopy(v); });
-      } else fallbackCopy(v);
-    });
-  }
   el("clearMessage").addEventListener("click", function(){
     msg.value = "";
     state.msgTouched = true;
@@ -511,7 +549,7 @@ function wireDetails(c){
   });
   el("sendWa").addEventListener("click", function(){
     var d = waDigits(c.number);
-    if (d.length < 10){ toast("That number doesn\u2019t look complete"); return; }
+    if (d.length < 7 || d.length > 15){ toast("That number doesn\u2019t look complete"); return; }
     var text = msg.value.trim();
     if (!text){ toast("Write a message first"); msg.focus(); return; }
     window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(text), "_blank", "noopener");
@@ -527,15 +565,6 @@ function template(){
     + "It's just a link that can be embedded into your website or sent along with your 2D plans.\n\n"
     + "Check out the attached link. Best experienced through a laptop\n\n"
     + "Thank you\nNaval D K";
-}
-
-function fallbackCopy(v){
-  var t = document.createElement("textarea");
-  t.value = v; t.style.position="fixed"; t.style.opacity="0";
-  document.body.appendChild(t); t.select();
-  try{ document.execCommand("copy"); toast("Link copied"); }
-  catch(e){ toast("Couldn\u2019t copy \u2014 select it manually"); }
-  document.body.removeChild(t);
 }
 
 /* ---------------- render ---------------- */
